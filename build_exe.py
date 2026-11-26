@@ -19,6 +19,11 @@ EXE = ".exe" if os.name == "nt" else ""
 
 
 def main():
+    try:  # Windows 主控台常是 cp1252／cp950，避免中文訊息讓打包失敗
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:  # noqa: BLE001
+        pass
     os.chdir(HERE)
     sep = os.pathsep
     args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", NAME,
