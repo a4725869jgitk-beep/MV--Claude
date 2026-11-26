@@ -43,6 +43,7 @@ TEXT_EXT = (".md", ".txt", ".lrc", ".srt", ".json", ".csv", ".ass")
 mimetypes.add_type("video/x-matroska", ".mkv")
 mimetypes.add_type("audio/wav", ".wav")
 mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("image/svg+xml", ".svg")
 
 ROOT = WORK = None
 JOBS = {}

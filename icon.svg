@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a221b"/><stop offset="1" stop-color="#141210"/>
+    </linearGradient>
+    <linearGradient id="or" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2b36d"/><stop offset="1" stop-color="#e08a3c"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+  <rect x="8.5" y="8.5" width="239" height="239" rx="51.5" fill="none" stroke="#e08a3c" stroke-opacity=".35" stroke-width="3"/>
+  <g fill="url(#or)">
+    <rect x="46"  y="114" width="14" height="28"  rx="7"/>
+    <rect x="70"  y="94"  width="14" height="68"  rx="7"/>
+    <rect x="94"  y="72"  width="14" height="112" rx="7"/>
+    <rect x="148" y="84"  width="14" height="88"  rx="7"/>
+    <rect x="172" y="100" width="14" height="56"  rx="7"/>
+    <rect x="196" y="116" width="14" height="24"  rx="7"/>
+  </g>
+  <rect x="124" y="58" width="8" height="150" rx="4" fill="#ece4d8"/>
+  <path d="M128 40 L144 56 L128 72 L112 56 Z" fill="#ece4d8"/>
+</svg>
