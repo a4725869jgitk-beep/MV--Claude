@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>小克版 MV 編輯器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">小克版 MV 編輯器 <span class="sub">分鏡為主・單一音訊時鐘</span></div>
+  <div id="audioStatus" class="status">尚未載入母帶</div>
+  <div class="actions">
+    <button id="btnDetect" title="從資料夾自動認出歌曲、分鏡、歌詞，並檢查素材">自動偵測</button>
+    <button id="btnAudio">準備音訊</button>
+    <button id="btnImport">匯入分鏡／歌詞</button>
+    <button id="btnSubStyle">字幕樣式</button>
+    <button id="btnSave" title="Ctrl+S，每次存成新檔">存檔</button>
+    <button id="btnSeams">接縫審計</button>
+    <button id="btnTest">跳轉測試</button>
+    <button id="btnExport" class="primary">匯出</button>
+  </div>
+</header>
+
+<main>
+  <aside id="left">
+    <div class="tabs"><button data-tab="board" class="on">分鏡骨架</button><button data-tab="lyrics">歌詞</button></div>
+    <div id="boardPane" class="pane">
+      <div class="toolbar">
+        <button id="btnSplit" title="在播放頭切開目前段落">在播放頭切段</button>
+        <button id="btnAddSeg">新增段落</button>
+        <span id="boardStats" class="muted"></span>
+      </div>
+      <div id="cards"></div>
+    </div>
+    <div id="lyricsPane" class="pane hidden">
+      <div class="toolbar">
+        <label class="chk"><input type="checkbox" id="tapMode"> 打點模式（T 鍵）</label>
+        <button id="btnAddLyric">新增一行</button>
+        <button id="btnAlign" title="用語音辨識把歌詞對到實際唱的位置">自動對時</button>
+        <button id="btnRoster" title="管理演唱者名單；播放時按 1–9 指定目前這一句">演唱者名單</button>
+      </div>
+      <div class="toolbar" id="batchBar">
+        <label class="chk"><input type="checkbox" id="pickAll"> 全選</label>
+        <span class="muted">勾選的行設為</span><select id="batchSinger"></select><button id="btnBatch">套用</button>
+      </div>
+      <div id="lyricList"></div>
+    </div>
+  </aside>
+  <div class="split v" id="splitL" title="拖曳調整寬度，雙擊收合／展開"></div>
+
+  <section id="center">
+    <div id="stageWrap">
+      <div id="stage">
+        <div id="layers"></div>
+        <img id="still" alt="">
+        <div id="black"></div>
+        <div id="shotInfo"></div>
+        <div id="subtitle"></div>
+      </div>
+    </div>
+    <div id="transport">
+      <button id="btnPlay" class="big" title="空白鍵">▶</button>
+      <div id="clock">0:00.000</div>
+      <div id="clockSub" class="muted">frame 0 · sample 0</div>
+      <input type="range" id="slider" min="0" max="1" step="1" value="0">
+      <label class="chk"><input type="checkbox" id="showSub" checked> 顯示字幕</label>
+      <label class="chk"><input type="checkbox" id="showShot" checked> 顯示分鏡說明</label>
+    </div>
+  </section>
+
+  <div class="split v" id="splitR" title="拖曳調整寬度，雙擊收合／展開"></div>
+  <aside id="right">
+    <h3>段落設定</h3>
+    <div id="inspector" class="muted">選一張分鏡卡或時間軸上的段落。</div>
+  </aside>
+</main>
+<div class="split h" id="splitT" title="拖曳調整時間軸高度，雙擊收合／展開"></div>
+
+<footer id="timelineWrap">
+  <canvas id="timeline"></canvas>
+</footer>
+
+<div id="modal" class="hidden"><div class="box"><div id="modalBody"></div><div class="mfoot"><button id="modalClose">關閉</button></div></div></div>
+
+<script src="engine.js"></script>
+<script src="importers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

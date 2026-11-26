@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+ffmpeg/
+_小克編輯器/
+常用名單/
+.DS_Store
+Thumbs.db

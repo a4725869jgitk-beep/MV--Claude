@@ -1,0 +1,71 @@
+name: 打包 Windows 版
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安裝 PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: 下載 ffmpeg（BtbN win64 GPL）
+        run: |
+          $urls = @(
+            'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-gpl-7.1.zip',
+            'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip'
+          )
+          $ok = $false
+          foreach ($u in $urls) {
+            try { Invoke-WebRequest -Uri $u -OutFile ff.zip; Write-Host "下載：$u"; $ok = $true; break }
+            catch { Write-Host "失敗：$u" }
+          }
+          if (-not $ok) { throw 'ffmpeg 下載失敗' }
+          Write-Host ("ffmpeg 壓縮檔 SHA-256：" + (Get-FileHash ff.zip -Algorithm SHA256).Hash)
+          Expand-Archive ff.zip -DestinationPath ffx
+          New-Item -ItemType Directory -Force ffmpeg | Out-Null
+          $exe = Get-ChildItem ffx -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          Copy-Item (Join-Path $exe.DirectoryName 'ffmpeg.exe') ffmpeg/
+          Copy-Item (Join-Path $exe.DirectoryName 'ffprobe.exe') ffmpeg/
+          $lic = Get-ChildItem ffx -Recurse -Filter 'LICENSE*' | Select-Object -First 1
+          if ($lic) { Copy-Item $lic.FullName ffmpeg/LICENSE.txt }
+          ./ffmpeg/ffmpeg.exe -hide_banner -version | Select-Object -First 1
+
+      - name: 打包
+        run: python build_exe.py
+
+      - name: 壓縮
+        run: |
+          $ver = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "dev-" + $env:GITHUB_SHA.Substring(0,7) }
+          $zip = "XiaokeMVEditor-$ver-win64.zip"
+          Compress-Archive -Path dist/XiaokeMVEditor -DestinationPath $zip
+          "ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host ("$zip SHA-256：" + (Get-FileHash $zip -Algorithm SHA256).Hash)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XiaokeMVEditor-win64
+          path: ${{ env.ZIP }}
+
+      - name: 發布 Release（只有推標籤時）
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ZIP }}
+          generate_release_notes: true

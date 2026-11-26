@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""打包成 exe（Windows）／可執行檔（其他系統）。
+
+用法：
+  1. pip install pyinstaller
+  2. 把 ffmpeg 和 ffprobe 放進 ./ffmpeg/（Windows 是 ffmpeg.exe、ffprobe.exe）
+  3. python build_exe.py
+產出：dist/XiaokeMVEditor/（整個資料夾一起發布；裡面的 XiaokeMVEditor.exe 就是主程式）
+GitHub Actions 會自動做這些步驟（見 .github/workflows/build.yml）。
+"""
+import os
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+NAME = "XiaokeMVEditor"
+EXE = ".exe" if os.name == "nt" else ""
+
+
+def main():
+    os.chdir(HERE)
+    sep = os.pathsep
+    args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", NAME,
+            "--add-data", f"app{sep}app", "--add-data", f"align.py{sep}.",
+            "--hidden-import", "tkinter", "--hidden-import", "tkinter.filedialog",
+            "--exclude-module", "pkg_resources", "--exclude-module", "faster_whisper"]
+    for tool in ("ffmpeg", "ffprobe"):
+        p = os.path.join("ffmpeg", tool + EXE)
+        if os.path.isfile(p):
+            args += ["--add-data", f"{p}{sep}ffmpeg"]  # 當資料原樣複製，不讓 PyInstaller 分析／改動
+        else:
+            print(f"[注意] 找不到 {p}，這次打包不會內附 {tool}")
+    if os.path.isfile("icon.ico"):
+        args += ["--icon", "icon.ico"]
+    args.append("server.py")
+    print(" ".join(args))
+    subprocess.check_call(args)
+    out = os.path.join("dist", NAME)
+    for f in ("LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "使用說明.md"):
+        if os.path.isfile(f):
+            shutil.copy(f, out)
+    lic = os.path.join("ffmpeg", "LICENSE.txt")
+    if os.path.isfile(lic):
+        shutil.copy(lic, os.path.join(out, "FFMPEG_LICENSE.txt"))
+    print("完成：", os.path.abspath(out))
+
+
+if __name__ == "__main__":
+    main()
