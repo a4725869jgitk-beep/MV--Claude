@@ -7,7 +7,7 @@ FFmpeg 是獨立的程式：本編輯器只用命令列呼叫它，沒有和它�
 
 - FFmpeg 版權屬於 FFmpeg 開發者，以 GNU General Public License v3（GPL 版本）授權發布；授權全文見打包版裡的 `FFMPEG_LICENSE.txt`。
 - 組建來源（固定版本）：https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2 （`ffmpeg-9.0.2-essentials_build.zip`，SHA-256 `60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba`，打包時自動核對）
-- 對應的 FFmpeg 原始碼：https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz ；組建設定見 https://www.gyan.dev/ffmpeg/builds/
+- 對應的原始碼：這份二進位確切的原始碼提交與組建設定，記在打包版附帶的 `FFMPEG_BUILD_README.txt`（即 gyan.dev 組建內附的 README）；FFmpeg 9.0.2 原始碼：https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
 - 這個組建整體屬 GPL，是因為包含 libx264、libx265 等 GPL 元件；其中各函式庫保有自己的授權（例如 libass 是 ISC）。
 
 FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project. The bundled binaries are unmodified gyan.dev FFmpeg 9.0.2 essentials builds (GPL) and are invoked as separate processes.

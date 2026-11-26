@@ -40,13 +40,14 @@ jobs:
           Expand-Archive ff.zip -DestinationPath ffx
           New-Item -ItemType Directory -Force ffmpeg | Out-Null
           $root = Get-ChildItem ffx -Directory | Select-Object -First 1
-          foreach ($f in @('bin/ffmpeg.exe', 'bin/ffprobe.exe', 'LICENSE')) {
+          foreach ($f in @('bin/ffmpeg.exe', 'bin/ffprobe.exe', 'LICENSE', 'README.txt')) {
             $src = Join-Path $root.FullName $f
             if (-not (Test-Path $src)) { throw "ffmpeg 壓縮檔裡缺少 $f" }
           }
           Copy-Item (Join-Path $root.FullName 'bin/ffmpeg.exe') ffmpeg/
           Copy-Item (Join-Path $root.FullName 'bin/ffprobe.exe') ffmpeg/
           Copy-Item (Join-Path $root.FullName 'LICENSE') ffmpeg/LICENSE.txt
+          Copy-Item (Join-Path $root.FullName 'README.txt') ffmpeg/BUILD_README.txt  # 記載這份二進位對應的原始碼提交與組建設定
           ./ffmpeg/ffmpeg.exe -hide_banner -version | Select-Object -First 1
 
       - name: 打包

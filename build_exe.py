@@ -31,16 +31,15 @@ def main():
             "--hidden-import", "tkinter", "--hidden-import", "tkinter.filedialog",
             "--exclude-module", "pkg_resources", "--exclude-module", "faster_whisper"]
     tools = [os.path.join("ffmpeg", t + EXE) for t in ("ffmpeg", "ffprobe")]
-    have = [p for p in tools if os.path.isfile(p)]
-    if have:  # 只要有放 ffmpeg，就必須三樣齊全，避免發出缺件的打包版
-        lic = os.path.join("ffmpeg", "LICENSE.txt")
-        missing = [p for p in tools + [lic] if not os.path.isfile(p)]
+    docs = [os.path.join("ffmpeg", "LICENSE.txt"), os.path.join("ffmpeg", "BUILD_README.txt")]
+    if os.path.isdir("ffmpeg") and os.listdir("ffmpeg"):  # ffmpeg/ 只要不是空的，就必須四樣齊全
+        missing = [p for p in tools + docs if not os.path.isfile(p)]
         if missing:
             sys.exit("[錯誤] ffmpeg 資料夾缺少：" + "、".join(missing))
         for p in tools:
             args += ["--add-data", f"{p}{sep}ffmpeg"]  # 當資料原樣複製，不讓 PyInstaller 分析／改動
     else:
-        print("[注意] ffmpeg/ 裡沒有 ffmpeg，這次打包不會內附（使用者需自行安裝）")
+        print("[注意] ffmpeg/ 不存在或是空的，這次打包不會內附 ffmpeg（使用者需自行安裝）")
     if os.path.isfile("icon.ico"):
         args += ["--icon", "icon.ico"]
     args.append("server.py")
@@ -53,6 +52,9 @@ def main():
     lic = os.path.join("ffmpeg", "LICENSE.txt")
     if os.path.isfile(lic):
         shutil.copy(lic, os.path.join(out, "FFMPEG_LICENSE.txt"))
+    rd = os.path.join("ffmpeg", "BUILD_README.txt")
+    if os.path.isfile(rd):
+        shutil.copy(rd, os.path.join(out, "FFMPEG_BUILD_README.txt"))
     print("完成：", os.path.abspath(out))
 
 
