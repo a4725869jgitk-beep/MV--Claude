@@ -30,12 +30,17 @@ def main():
             "--add-data", f"app{sep}app", "--add-data", f"align.py{sep}.",
             "--hidden-import", "tkinter", "--hidden-import", "tkinter.filedialog",
             "--exclude-module", "pkg_resources", "--exclude-module", "faster_whisper"]
-    for tool in ("ffmpeg", "ffprobe"):
-        p = os.path.join("ffmpeg", tool + EXE)
-        if os.path.isfile(p):
+    tools = [os.path.join("ffmpeg", t + EXE) for t in ("ffmpeg", "ffprobe")]
+    have = [p for p in tools if os.path.isfile(p)]
+    if have:  # 只要有放 ffmpeg，就必須三樣齊全，避免發出缺件的打包版
+        lic = os.path.join("ffmpeg", "LICENSE.txt")
+        missing = [p for p in tools + [lic] if not os.path.isfile(p)]
+        if missing:
+            sys.exit("[錯誤] ffmpeg 資料夾缺少：" + "、".join(missing))
+        for p in tools:
             args += ["--add-data", f"{p}{sep}ffmpeg"]  # 當資料原樣複製，不讓 PyInstaller 分析／改動
-        else:
-            print(f"[注意] 找不到 {p}，這次打包不會內附 {tool}")
+    else:
+        print("[注意] ffmpeg/ 裡沒有 ffmpeg，這次打包不會內附（使用者需自行安裝）")
     if os.path.isfile("icon.ico"):
         args += ["--icon", "icon.ico"]
     args.append("server.py")

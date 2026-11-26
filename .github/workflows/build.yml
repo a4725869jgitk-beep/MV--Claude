@@ -27,26 +27,26 @@ jobs:
       - name: 安裝 PyInstaller
         run: python -m pip install --upgrade pip pyinstaller
 
-      - name: 下載 ffmpeg（BtbN win64 GPL）
+      - name: 下載 ffmpeg（固定版本，核對 SHA-256）
+        env:
+          # 固定使用 gyan.dev 的 FFmpeg 9.0.2 essentials（GPL 版）。要升級時，三行一起改，SHA-256 取自發行頁的 digest。
+          FFMPEG_URL: https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip
+          FFMPEG_SHA256: 60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba
         run: |
-          $urls = @(
-            'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-gpl-7.1.zip',
-            'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip'
-          )
-          $ok = $false
-          foreach ($u in $urls) {
-            try { Invoke-WebRequest -Uri $u -OutFile ff.zip; Write-Host "下載：$u"; $ok = $true; break }
-            catch { Write-Host "失敗：$u" }
-          }
-          if (-not $ok) { throw 'ffmpeg 下載失敗' }
-          Write-Host ("ffmpeg 壓縮檔 SHA-256：" + (Get-FileHash ff.zip -Algorithm SHA256).Hash)
+          Invoke-WebRequest -Uri $env:FFMPEG_URL -OutFile ff.zip
+          $hash = (Get-FileHash ff.zip -Algorithm SHA256).Hash.ToLower()
+          Write-Host "ffmpeg 壓縮檔 SHA-256：$hash"
+          if ($hash -ne $env:FFMPEG_SHA256.ToLower()) { throw "SHA-256 不符：預期 $env:FFMPEG_SHA256，實際 $hash" }
           Expand-Archive ff.zip -DestinationPath ffx
           New-Item -ItemType Directory -Force ffmpeg | Out-Null
-          $exe = Get-ChildItem ffx -Recurse -Filter ffmpeg.exe | Select-Object -First 1
-          Copy-Item (Join-Path $exe.DirectoryName 'ffmpeg.exe') ffmpeg/
-          Copy-Item (Join-Path $exe.DirectoryName 'ffprobe.exe') ffmpeg/
-          $lic = Get-ChildItem ffx -Recurse -Filter 'LICENSE*' | Select-Object -First 1
-          if ($lic) { Copy-Item $lic.FullName ffmpeg/LICENSE.txt }
+          $root = Get-ChildItem ffx -Directory | Select-Object -First 1
+          foreach ($f in @('bin/ffmpeg.exe', 'bin/ffprobe.exe', 'LICENSE')) {
+            $src = Join-Path $root.FullName $f
+            if (-not (Test-Path $src)) { throw "ffmpeg 壓縮檔裡缺少 $f" }
+          }
+          Copy-Item (Join-Path $root.FullName 'bin/ffmpeg.exe') ffmpeg/
+          Copy-Item (Join-Path $root.FullName 'bin/ffprobe.exe') ffmpeg/
+          Copy-Item (Join-Path $root.FullName 'LICENSE') ffmpeg/LICENSE.txt
           ./ffmpeg/ffmpeg.exe -hide_banner -version | Select-Object -First 1
 
       - name: 打包
