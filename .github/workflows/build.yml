@@ -4,7 +4,13 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  release:
+    types: [published]   # 在 GitHub 網頁上發布 Release 時，自動打包並附上 zip 與安裝檔
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
