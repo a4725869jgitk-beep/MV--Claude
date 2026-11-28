@@ -61,14 +61,34 @@ jobs:
           "ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Host ("$zip SHA-256：" + (Get-FileHash $zip -Algorithm SHA256).Hash)
 
+      - name: 產生安裝檔（Inno Setup）
+        run: |
+          $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          $ver = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "0.0.0-dev." + $env:GITHUB_SHA.Substring(0,7) }
+          & $iscc "/DAppVersion=$ver" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup 失敗（$LASTEXITCODE）" }
+          $setup = Get-ChildItem -Filter "*-Setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "找不到產生的安裝檔" }
+          "SETUP=$($setup.Name)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host ("$($setup.Name) SHA-256：" + (Get-FileHash $setup.FullName -Algorithm SHA256).Hash)
+
       - uses: actions/upload-artifact@v4
         with:
           name: XiaokeMVEditor-win64
-          path: ${{ env.ZIP }}
+          path: |
+            ${{ env.ZIP }}
+            ${{ env.SETUP }}
 
       - name: 發布 Release（只有推標籤時）
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ env.ZIP }}
+          files: |
+            ${{ env.ZIP }}
+            ${{ env.SETUP }}
           generate_release_notes: true

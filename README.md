@@ -61,9 +61,12 @@
 ## 安裝與使用
 
 ### 打包版（Windows，建議）
-1. 到 [Releases](../../releases) 下載 `XiaokeMVEditor-<版本>-win64.zip`，解壓縮到任何地方。
-2. 雙擊 `XiaokeMVEditor.exe`，選你的 MV 專案資料夾（放音檔、分鏡、素材的那個資料夾）。
-3. 瀏覽器會打開編輯器。全新的專案會自動跳出「自動偵測」。
+到 [Releases](../../releases) 下載，兩種擇一：
+- **安裝檔** `XiaokeMVEditor-<版本>-win64-Setup.exe`：裝在自己的使用者資料夾（不需要系統管理員權限），附開始選單／桌面捷徑，可從「新增或移除程式」解除安裝。
+- **免安裝版** `XiaokeMVEditor-<版本>-win64.zip`：解壓縮到任何地方就能用。
+
+1. 開啟「小克版 MV 編輯器」（或雙擊 `XiaokeMVEditor.exe`），選你的 MV 專案資料夾（放音檔、分鏡、素材的那個資料夾）。
+2. 瀏覽器會打開編輯器。全新的專案會自動跳出「自動偵測」。
 - 已經內附 ffmpeg，不用另外安裝任何東西。
 - 自我檢查（確認 ffmpeg、字型、介面檔都找得到）：`XiaokeMVEditor.exe --check`
 - 常用名單和上次用的資料夾，記在 `%APPDATA%\XiaokeMVEditor\`。
