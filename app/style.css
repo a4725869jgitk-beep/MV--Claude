@@ -124,3 +124,5 @@ table.t tr.off td{opacity:.45}
 .roster td input:not([type=color]){width:100%}
 .roster .k{font:600 12px ui-monospace,Consolas,monospace;color:var(--accent2);text-align:center}
 #batchBar{padding-top:0}
+
+.rootbtn{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

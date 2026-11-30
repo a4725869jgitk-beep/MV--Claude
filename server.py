@@ -387,14 +387,14 @@ def resolve_out_dir(d):
     return p
 
 
-def pick_folder(initial):
+def pick_folder(initial, title="選擇匯出的資料夾", mustexist=False):
     """在這台電腦上跳出選資料夾的視窗（伺服器和瀏覽器在同一台電腦）"""
     import tkinter
     from tkinter import filedialog
     tk = tkinter.Tk()
     tk.withdraw()
     tk.attributes("-topmost", True)
-    d = filedialog.askdirectory(title="選擇匯出的資料夾", initialdir=initial or ROOT, mustexist=False)
+    d = filedialog.askdirectory(title=title, initialdir=initial or ROOT, mustexist=mustexist)
     tk.destroy()
     return d or None
 
@@ -541,6 +541,17 @@ class H(BaseHTTPRequestHandler):
                     return self.json({"path": pick_folder(init)})
                 except Exception as e:  # noqa: BLE001
                     return self.json({"error": "無法開啟選資料夾的視窗，請直接貼上路徑。（" + str(e) + "）"}, 500)
+            if u.path == "/api/switch-root":
+                if any(j.get("status") == "running" for j in JOBS.values()):
+                    return self.json({"error": "還有匯出或對齊在進行中，完成後再切換專案資料夾。"}, 409)
+                try:
+                    d = pick_folder(ROOT, "選擇 MV 專案資料夾（放音檔、分鏡、素材的那個資料夾）", True)
+                except Exception as e:  # noqa: BLE001
+                    return self.json({"error": "無法開啟選資料夾的視窗。（" + str(e) + "）"}, 500)
+                if not d or not os.path.isdir(d):
+                    return self.json({"changed": False, "root": ROOT})
+                set_root(d)
+                return self.json({"changed": True, "root": ROOT})
             if u.path == "/api/open-folder":
                 p = resolve_out_dir(b.get("path"))
                 if os.name == "nt":
@@ -617,21 +628,26 @@ def _save_cfg(cfg):
         pass
 
 
-def choose_root(last):
-    """打包版：跳出資料夾選擇視窗（預設是上次用的資料夾）；取消就沿用上次的"""
-    try:
-        import tkinter
-        from tkinter import filedialog
-        tk = tkinter.Tk()
-        tk.withdraw()
-        tk.attributes("-topmost", True)
-        d = filedialog.askdirectory(title="選擇 MV 專案資料夾（放音檔、分鏡、素材的那個資料夾）",
-                                    initialdir=last or os.path.expanduser("~"), mustexist=True)
-        tk.destroy()
-        return d or last
-    except Exception as e:  # noqa: BLE001
-        print("無法開啟資料夾選擇視窗：", e)
+def default_root(last):
+    """打包版：沿用上次的專案資料夾；第一次用就放在「文件\\小克MV專案」，之後在編輯畫面右上角切換"""
+    if last and os.path.isdir(last):
         return last
+    docs = os.path.join(os.path.expanduser("~"), "Documents")
+    d = os.path.join(docs if os.path.isdir(docs) else os.path.expanduser("~"), "小克MV專案")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def set_root(root):
+    """設定專案資料夾，建立工作子資料夾並記住"""
+    global ROOT, WORK
+    ROOT = os.path.realpath(root)
+    WORK = os.path.join(ROOT, WORK_NAME)
+    for d in ("audio", "projects", "exports", "reports", "frames"):
+        os.makedirs(os.path.join(WORK, d), exist_ok=True)
+    cfg = _load_cfg()
+    cfg["last_root"] = ROOT
+    _save_cfg(cfg)
 
 
 def self_check():
@@ -659,7 +675,6 @@ def self_check():
 
 
 def main():
-    global ROOT, WORK
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=None)
     ap.add_argument("--port", type=int, default=8765)
@@ -672,19 +687,13 @@ def main():
         pass
     if a.check:
         sys.exit(self_check())
-    cfg = _load_cfg()
     root = a.root
     if not root:
-        root = choose_root(cfg.get("last_root")) if FROZEN else os.path.dirname(HERE)
-    if not root or not os.path.isdir(root):
-        print("沒有選擇專案資料夾，結束。")
+        root = default_root(_load_cfg().get("last_root")) if FROZEN else os.path.dirname(HERE)
+    if not os.path.isdir(root):
+        print("專案資料夾不存在：", root)
         sys.exit(1)
-    ROOT = os.path.realpath(root)
-    WORK = os.path.join(ROOT, WORK_NAME)
-    cfg["last_root"] = ROOT
-    _save_cfg(cfg)
-    for d in ("audio", "projects", "exports", "reports", "frames"):
-        os.makedirs(os.path.join(WORK, d), exist_ok=True)
+    set_root(root)
     find_tools()
     if not FF["ffmpeg"] or not FF["ffprobe"]:
         print("[注意] 找不到 ffmpeg／ffprobe。編輯畫面可以先開，但「準備音訊」和「匯出」需要它們。")
@@ -703,7 +712,7 @@ def main():
         print("找不到可用的連接埠。")
         sys.exit(1)
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
-    print(f"小克版 MV 編輯器：{url}\n專案資料夾：{ROOT}\n關掉這個視窗就會停止。", flush=True)
+    print(f"小克版 MV 編輯器：{url}\n專案資料夾：{ROOT}\n關掉這個視窗就會停止。要換專案資料夾，按編輯畫面右上角的「專案資料夾」。", flush=True)
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     srv.serve_forever()

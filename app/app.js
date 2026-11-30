@@ -73,6 +73,7 @@ async function boot() {
   try {
     S.state = await api('/api/state');
   } catch (e) { setStatus('連不到本機伺服器：' + e.message, 'bad'); return; }
+  showRoot();
   S.project = newProject();
   if (S.state.latestProject) {
     try { S.project = Object.assign(newProject(), (await api('/api/project?name=' + encodeURIComponent(S.state.latestProject))).project); }
@@ -609,7 +610,12 @@ function setupTimeline() {
 function modal(html) { $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); return $('#modalBody'); }
 function closeModal() { $('#modal').classList.add('hidden'); }
 
-async function refreshState() { S.state = await api('/api/state'); }
+async function refreshState() { S.state = await api('/api/state'); showRoot(); }
+function showRoot() {
+  const b = $('#btnRoot'); if (!b || !S.state || !S.state.root) return;
+  b.textContent = '專案資料夾：' + (S.state.root.split(/[\\/]/).filter(Boolean).pop() || S.state.root);
+  b.title = S.state.root + '\n（按一下切換）';
+}
 
 async function openAudioPrep() {
   await refreshState();
@@ -887,6 +893,14 @@ function setup() {
   setupSubDrag();
   $('#btnImport').onclick = openImport;
   $('#btnSave').onclick = () => save().catch((e) => alert('存檔失敗：' + e.message));
+  $('#btnRoot').onclick = async () => {
+    if (!confirm('切換專案資料夾會重新載入編輯畫面，還沒存檔的修改會不見。\n要先存檔請按「取消」。')) return;
+    try {
+      const r = await api('/api/switch-root', {});
+      if (r.changed) location.reload();
+    } catch (e) { alert('切換失敗：' + e.message); }
+  };
+  showRoot();
   $('#btnSeams').onclick = openSeams;
   $('#btnTest').onclick = openTest;
   $('#btnExport').onclick = openExport;
