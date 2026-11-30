@@ -31,7 +31,7 @@ jobs:
           python-version: '3.12'
 
       - name: 安裝 PyInstaller
-        run: python -m pip install --upgrade pip pyinstaller
+        run: python -m pip install --upgrade pip pyinstaller pywebview
 
       - name: 下載 ffmpeg（固定版本，核對 SHA-256）
         env:

@@ -2,7 +2,7 @@
 """打包成 exe（Windows）／可執行檔（其他系統）。
 
 用法：
-  1. pip install pyinstaller
+  1. pip install pyinstaller pywebview   （有 pywebview 就打包成獨立桌面視窗、沒有黑色主控台）
   2. 把 ffmpeg 和 ffprobe 放進 ./ffmpeg/（Windows 是 ffmpeg.exe、ffprobe.exe）
   3. python build_exe.py
 產出：dist/XiaokeMVEditor/（整個資料夾一起發布；裡面的 XiaokeMVEditor.exe 就是主程式）
@@ -40,6 +40,12 @@ def main():
             args += ["--add-data", f"{p}{sep}ffmpeg"]  # 當資料原樣複製，不讓 PyInstaller 分析／改動
     else:
         print("[注意] ffmpeg/ 不存在或是空的，這次打包不會內附 ffmpeg（使用者需自行安裝）")
+    try:
+        import webview  # noqa: F401
+        args += ["--windowed"]  # 有 pywebview：桌面視窗版，不顯示主控台
+        print("[桌面視窗] 已安裝 pywebview，打包成獨立視窗版")
+    except Exception:  # noqa: BLE001
+        print("[注意] 沒有安裝 pywebview，這次打包會用瀏覽器開啟、並保留主控台視窗")
     if os.path.isfile("icon.ico"):
         args += ["--icon", "icon.ico"]
     args.append("server.py")

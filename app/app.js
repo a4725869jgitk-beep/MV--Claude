@@ -74,6 +74,8 @@ async function boot() {
     S.state = await api('/api/state');
   } catch (e) { setStatus('連不到本機伺服器：' + e.message, 'bad'); return; }
   showRoot();
+  const ping = () => fetch('/api/ping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+  ping(); setInterval(ping, 20000);
   S.project = newProject();
   if (S.state.latestProject) {
     try { S.project = Object.assign(newProject(), (await api('/api/project?name=' + encodeURIComponent(S.state.latestProject))).project); }

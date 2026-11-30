@@ -2,7 +2,8 @@
 """小克版 MV 編輯器：本機伺服器（只聽 127.0.0.1）
 
 用法： python server.py --root "<專案資料夾>" [--port 8765]
-       小克版MV編輯器.exe            （打包版：啟動時選專案資料夾）
+       XiaokeMVEditor.exe            （打包版：開啟獨立視窗；專案資料夾在右上角切換）
+       XiaokeMVEditor.exe --browser  （改用瀏覽器開啟）
        小克版MV編輯器.exe --check    （自我檢查：ffmpeg、字型、介面檔）
 工作檔放在 <root>/_小克編輯器/ 底下；不修改 root 裡任何既有檔案，所有輸出都是新檔名。
 """
@@ -29,6 +30,28 @@ HERE = os.path.dirname(os.path.abspath(sys.executable if FROZEN else __file__))
 BASE = getattr(sys, "_MEIPASS", HERE)
 # 使用者資料（常用名單、上次的專案資料夾）：打包版放在 %APPDATA%，原始碼版放在程式旁邊
 DATA = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "XiaokeMVEditor") if FROZEN else HERE
+
+if FROZEN and (sys.stdout is None or sys.stderr is None):
+    # 無主控台的打包版：訊息寫進 %APPDATA%\XiaokeMVEditor\log.txt，避免 print／traceback 失敗
+    try:
+        os.makedirs(DATA, exist_ok=True)
+        _log = open(os.path.join(DATA, "log.txt"), "w", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stdout or _log
+        sys.stderr = sys.stderr or _log
+    except Exception:  # noqa: BLE001
+        pass
+
+if FROZEN and os.name == "nt":
+    # 無主控台的打包版呼叫 ffmpeg 時不要跳出黑色視窗
+    _Popen_init = subprocess.Popen.__init__
+
+    def _popen_no_window(self, *args, **kw):
+        if not kw.get("creationflags"):
+            kw["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
+        _Popen_init(self, *args, **kw)
+
+    subprocess.Popen.__init__ = _popen_no_window
+
 sys.path.insert(0, HERE)
 import align  # noqa: E402
 import audio_prep  # noqa: E402
@@ -48,6 +71,7 @@ mimetypes.add_type("image/svg+xml", ".svg")
 ROOT = WORK = None
 JOBS = {}
 FF = {"ffmpeg": None, "ffprobe": None}
+LAST_PING = [0.0]  # 瀏覽器模式的打包版：頁面每幾秒回報一次，全部關掉一段時間後自動結束
 
 
 def find_tools():
@@ -541,6 +565,9 @@ class H(BaseHTTPRequestHandler):
                     return self.json({"path": pick_folder(init)})
                 except Exception as e:  # noqa: BLE001
                     return self.json({"error": "無法開啟選資料夾的視窗，請直接貼上路徑。（" + str(e) + "）"}, 500)
+            if u.path == "/api/ping":
+                LAST_PING[0] = time.time()
+                return self.json({"ok": True})
             if u.path == "/api/switch-root":
                 if any(j.get("status") == "running" for j in JOBS.values()):
                     return self.json({"error": "還有匯出或對齊在進行中，完成後再切換專案資料夾。"}, 409)
@@ -678,7 +705,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=None)
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--no-browser", action="store_true", help="只啟動伺服器，不開任何視窗")
+    ap.add_argument("--browser", action="store_true", help="用瀏覽器開啟，不用桌面視窗")
     ap.add_argument("--check", action="store_true", help="自我檢查後結束")
     a = ap.parse_args()
     try:
@@ -713,9 +741,70 @@ def main():
         sys.exit(1)
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
     print(f"小克版 MV 編輯器：{url}\n專案資料夾：{ROOT}\n關掉這個視窗就會停止。要換專案資料夾，按編輯畫面右上角的「專案資料夾」。", flush=True)
-    if not a.no_browser:
-        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    if a.no_browser:
+        srv.serve_forever()
+        return
+    if not a.browser and open_window(url, srv):
+        return  # 視窗關掉就結束
+    open_browser(url)
+    if FROZEN:
+        threading.Thread(target=watch_pings, daemon=True).start()
     srv.serve_forever()
+
+
+WINDOW_TITLE = "小克版 MV 編輯器"
+
+
+def open_window(url, srv):
+    """用獨立的桌面視窗開啟（pywebview／WebView2）；沒有 pywebview 或開啟失敗就回傳 False"""
+    try:
+        import webview  # type: ignore
+    except Exception:  # noqa: BLE001
+        return False
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        webview.create_window(WINDOW_TITLE, url, width=1600, height=960, min_size=(1100, 680),
+                              maximized=True, background_color="#14161b")
+        webview.start()
+    except Exception as e:  # noqa: BLE001
+        print("無法開啟桌面視窗，改用瀏覽器：", e)
+        srv.shutdown()
+        t.join(timeout=5)
+        return False
+    srv.shutdown()
+    return True
+
+
+def open_browser(url):
+    """沒有桌面視窗時：優先用 Edge／Chrome 的 App 模式（沒有網址列），再不行就用預設瀏覽器"""
+    import shutil
+    if os.name == "nt":
+        pf = [os.environ.get(k, "") for k in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
+        cands = [os.path.join(b, *rel) for b in pf if b for rel in (
+            ("Microsoft", "Edge", "Application", "msedge.exe"),
+            ("Google", "Chrome", "Application", "chrome.exe"))]
+        cands += [shutil.which("msedge") or "", shutil.which("chrome") or ""]
+        for exe in cands:
+            if exe and os.path.isfile(exe):
+                try:
+                    subprocess.Popen([exe, f"--app={url}", "--start-maximized"])
+                    return
+                except Exception:  # noqa: BLE001
+                    pass
+    threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+
+
+def watch_pings():
+    """打包版沒有主控台可以關：編輯畫面全部關掉超過 3 分鐘、也沒有工作在跑，就自動結束"""
+    start = time.time()
+    while True:
+        time.sleep(10)
+        busy = any(j.get("status") == "running" for j in JOBS.values())
+        last = LAST_PING[0] or start
+        if not busy and time.time() - last > 180:
+            print("編輯畫面已關閉，結束。")
+            os._exit(0)
 
 
 if __name__ == "__main__":
